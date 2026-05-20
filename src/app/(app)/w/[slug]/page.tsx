@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { NewProjectButton } from '@/modules/project/components/NewProjectButton';
 
 interface Project { id: string; name: string; _count: { tasks: number } }
 
@@ -19,6 +20,7 @@ export default async function WorkspacePage({ params }: { params: { slug: string
     <div className="p-8">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold">Projects</h1>
+        <NewProjectButton slug={params.slug} />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {projects.map(p => (
