@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { success, error } from "@/lib/errors";
+import { getUserId } from "@/lib/auth-context";
 import * as authService from "./service";
 import {
   signupSchema,
@@ -68,7 +69,8 @@ export async function handleResetPassword(req: NextRequest) {
   return success({ message: "Password reset successfully" });
 }
 
-export async function handleMe(req: NextRequest, ctx: { userId: string }) {
-  const user = await authService.getUser(ctx.userId);
+export async function handleMe(req: NextRequest) {
+  const userId = await getUserId(req);
+  const user = await authService.getUser(userId);
   return success(user);
 }

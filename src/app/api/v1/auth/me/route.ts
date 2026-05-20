@@ -1,10 +1,9 @@
 import { NextRequest } from "next/server";
 import { handleMe } from "@/modules/auth/router";
-import { getAuthContext } from "@/middleware";
+import { safe } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  const ctx = getAuthContext();
-  return handleMe(req, ctx);
+  return safe(handleMe, req);
 }

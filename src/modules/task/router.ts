@@ -1,11 +1,11 @@
 import { NextRequest } from "next/server";
 import { success, error } from "@/lib/errors";
-import { getAuthContext } from "@/middleware";
+import { getRequestContext } from "@/lib/auth-context";
 import * as taskService from "./service";
 import { createTaskSchema, updateTaskSchema } from "./schemas";
 
 export async function handleList(req: NextRequest, projId: string) {
-  const ctx = getAuthContext();
+  const ctx = await getRequestContext(req, { projectId: projId });
   const url = new URL(req.url);
   const statusFilter = url.searchParams.get("status") ?? undefined;
   const tasks = await taskService.listTasks(ctx, projId, statusFilter);
@@ -13,7 +13,7 @@ export async function handleList(req: NextRequest, projId: string) {
 }
 
 export async function handleCreate(req: NextRequest, projId: string) {
-  const ctx = getAuthContext();
+  const ctx = await getRequestContext(req, { projectId: projId });
   const body = await req.json();
   const parsed = createTaskSchema.safeParse(body);
   if (!parsed.success) return error(400, parsed.error.issues[0].message);
@@ -27,7 +27,7 @@ export async function handleGet(
   projId: string,
   taskId: string,
 ) {
-  const ctx = getAuthContext();
+  const ctx = await getRequestContext(req, { projectId: projId });
   const task = await taskService.getTask(ctx, projId, taskId);
   return success(task);
 }
@@ -37,7 +37,7 @@ export async function handleUpdate(
   projId: string,
   taskId: string,
 ) {
-  const ctx = getAuthContext();
+  const ctx = await getRequestContext(req, { projectId: projId });
   const body = await req.json();
   const parsed = updateTaskSchema.safeParse(body);
   if (!parsed.success) return error(400, parsed.error.issues[0].message);
@@ -51,7 +51,7 @@ export async function handleDelete(
   projId: string,
   taskId: string,
 ) {
-  const ctx = getAuthContext();
+  const ctx = await getRequestContext(req, { projectId: projId });
   await taskService.deleteTask(ctx, projId, taskId);
   return success({ deleted: true });
 }
