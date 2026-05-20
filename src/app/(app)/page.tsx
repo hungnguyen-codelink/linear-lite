@@ -12,5 +12,5 @@ export default async function RootPage() {
   if (!res.ok) redirect('/login');
   const { data } = await res.json();
   if (data?.length) redirect(`/w/${data[0].slug}`);
-  redirect('/login');
+  redirect('/create-workspace');
 }
