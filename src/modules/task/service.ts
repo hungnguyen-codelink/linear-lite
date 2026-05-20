@@ -40,6 +40,14 @@ export async function createTask(
   assertRole(ctx, 'owner', 'admin', 'member');
   const project = await prisma.project.findUnique({ where: { id: projectId } });
   if (!project || project.workspaceId !== ctx.workspaceId) throw new AppError(403, 'forbidden');
+
+  if (data.assigneeId) {
+    const member = await prisma.workspaceMember.findFirst({
+      where: { userId: data.assigneeId, workspaceId: ctx.workspaceId },
+    });
+    if (!member) throw new AppError(400, 'assignee_not_in_workspace');
+  }
+
   const agg = await prisma.task.aggregate({ where: { projectId, status: 'todo' }, _max: { position: true } });
   const position = (agg._max.position ?? 0) + 1;
   const task = await prisma.task.create({
@@ -87,6 +95,13 @@ export async function updateTask(
 ) {
   assertRole(ctx, 'owner', 'admin', 'member');
   const task = await assertTaskScope(ctx, taskId);
+
+  if (data.assigneeId) {
+    const member = await prisma.workspaceMember.findFirst({
+      where: { userId: data.assigneeId, workspaceId: ctx.workspaceId },
+    });
+    if (!member) throw new AppError(400, 'assignee_not_in_workspace');
+  }
 
   if (data.status && data.status !== task.status) {
     validateTransition(task.status as TaskStatus, data.status);

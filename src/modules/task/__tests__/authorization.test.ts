@@ -56,4 +56,16 @@ describe('task authorization — tenant isolation', () => {
       taskSvc.createTask({ userId: user1Id, workspaceId: ws1Id, role: 'viewer' }, proj1Id, { title: 'X', priority: 'low' }),
     ).rejects.toThrow('forbidden');
   });
+
+  it('rejects creating a task with assignee not in workspace', async () => {
+    await expect(
+      taskSvc.createTask({ userId: user1Id, workspaceId: ws1Id, role: 'member' }, proj1Id, { title: 'X', priority: 'low', assigneeId: user2Id }),
+    ).rejects.toThrow('assignee_not_in_workspace');
+  });
+
+  it('rejects updating a task to assign to user not in workspace', async () => {
+    await expect(
+      taskSvc.updateTask({ userId: user1Id, workspaceId: ws1Id, role: 'member' }, taskId, { assigneeId: user2Id }),
+    ).rejects.toThrow('assignee_not_in_workspace');
+  });
 });
