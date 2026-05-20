@@ -1,0 +1,25 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: linearlite
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/linearlite
+      JWT_ACCESS_SECRET: change-me-access-secret-at-least-32-chars
+      JWT_REFRESH_SECRET: change-me-refresh-secret-at-least-32-chars
+    depends_on:
+      - db
+
+volumes:
+  pgdata:
