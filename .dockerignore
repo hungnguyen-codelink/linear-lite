@@ -1,0 +1,13 @@
+node_modules
+.next
+.git
+.env.local
+.env.*.local
+e2e
+docs
+PLAN.md
+README.md
+SECURITY.md
+*.tsbuildinfo
+.DS_Store
+.claude

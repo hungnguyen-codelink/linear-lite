@@ -4,14 +4,27 @@ A lightweight project tracker inspired by Linear.
 
 ## Setup
 
+### Quick start (Docker)
+
+Run everything (Postgres + app) in containers:
+
 ```bash
-docker-compose up -d
+docker compose up --build
+```
+
+The app is then available at `http://localhost:3000`. On first start the
+container runs `prisma db push` to sync the schema with the database.
+
+### Local development
+
+```bash
+docker compose up -d postgres
 pnpm install
-pnpm prisma migrate deploy
+pnpm prisma db push
 pnpm dev
 ```
 
-The app runs at `http://localhost:3000`.
+The dev server runs at `http://localhost:3000` and hot-reloads on changes.
 
 ## Stack
 
