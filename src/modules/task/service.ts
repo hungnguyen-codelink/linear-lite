@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { AppError } from "@/lib/errors";
-import { hasRole, RequestContext, Status, isValidTransition } from "@/lib/types";
+import { hasRole, RequestContext, Status, isValidTransition, canBlockOrUnblock } from "@/lib/types";
 
 function requireRole(ctx: RequestContext) {
   if (!ctx.workspaceId || !hasRole(ctx.role ?? "", "member")) {
@@ -141,6 +141,7 @@ export async function updateTask(
     priority?: string;
     dueDate?: string | null;
     assigneeId?: string | null;
+    blockReason?: string;
   },
 ) {
   requireRole(ctx);
@@ -164,14 +165,43 @@ export async function updateTask(
       );
     }
 
-    await prisma.activityLog.create({
-      data: {
-        taskId: task.id,
-        actorId: ctx.userId,
-        type: "status_changed",
-        metadata: { oldStatus: task.status, newStatus: data.status },
-      },
-    });
+    if (data.status === "blocked") {
+      if (!data.blockReason) {
+        throw new AppError(400, "blockReason is required when blocking a task");
+      }
+      if (!canBlockOrUnblock(ctx.userId, ctx.role, task.assigneeId)) {
+        throw new AppError(403, "Only the assignee or an admin can block or unblock tasks");
+      }
+      await prisma.activityLog.create({
+        data: {
+          taskId: task.id,
+          actorId: ctx.userId,
+          type: "blocked",
+          metadata: { reason: data.blockReason, previousStatus: task.status },
+        },
+      });
+    } else if (task.status === "blocked") {
+      if (!canBlockOrUnblock(ctx.userId, ctx.role, task.assigneeId)) {
+        throw new AppError(403, "Only the assignee or an admin can block or unblock tasks");
+      }
+      await prisma.activityLog.create({
+        data: {
+          taskId: task.id,
+          actorId: ctx.userId,
+          type: "unblocked",
+          metadata: { newStatus: data.status },
+        },
+      });
+    } else {
+      await prisma.activityLog.create({
+        data: {
+          taskId: task.id,
+          actorId: ctx.userId,
+          type: "status_changed",
+          metadata: { oldStatus: task.status, newStatus: data.status },
+        },
+      });
+    }
   }
 
   // Detect assignee changes
