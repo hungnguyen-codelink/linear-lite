@@ -9,7 +9,8 @@ describe("Task status state machine", () => {
     ["done", "in_progress"],
   ];
 
-  const allStatuses: Status[] = ["todo", "in_progress", "in_review", "done"];
+  // @ts-expect-error "blocked" does not exist in Status type yet
+  const allStatuses: Status[] = ["todo", "in_progress", "in_review", "done", "blocked"];
 
   it("allows all valid forward transitions", () => {
     for (const [from, to] of validTransitions) {
@@ -47,5 +48,40 @@ describe("Task status state machine", () => {
 
     expect(isValidTransition("done", "todo")).toBe(false);
     expect(isValidTransition("done", "in_review")).toBe(false);
+  });
+
+  describe("blocked status", () => {
+    it("allows non-done statuses to transition to blocked", () => {
+      // @ts-expect-error "blocked" does not exist in Status type yet
+      expect(isValidTransition("todo", "blocked")).toBe(true);
+      // @ts-expect-error "blocked" does not exist in Status type yet
+      expect(isValidTransition("in_progress", "blocked")).toBe(true);
+      // @ts-expect-error "blocked" does not exist in Status type yet
+      expect(isValidTransition("in_review", "blocked")).toBe(true);
+    });
+
+    it("forbids done from transitioning to blocked", () => {
+      // @ts-expect-error "blocked" does not exist in Status type yet
+      expect(isValidTransition("done", "blocked")).toBe(false);
+    });
+
+    it("allows blocked to transition to any non-done status", () => {
+      // @ts-expect-error "blocked" does not exist in Status type yet
+      expect(isValidTransition("blocked", "todo")).toBe(true);
+      // @ts-expect-error "blocked" does not exist in Status type yet
+      expect(isValidTransition("blocked", "in_progress")).toBe(true);
+      // @ts-expect-error "blocked" does not exist in Status type yet
+      expect(isValidTransition("blocked", "in_review")).toBe(true);
+    });
+
+    it("forbids blocked from transitioning to done", () => {
+      // @ts-expect-error "blocked" does not exist in Status type yet
+      expect(isValidTransition("blocked", "done")).toBe(false);
+    });
+
+    it("rejects blocked → blocked same-status transition", () => {
+      // @ts-expect-error "blocked" does not exist in Status type yet
+      expect(isValidTransition("blocked", "blocked")).toBe(false);
+    });
   });
 });
