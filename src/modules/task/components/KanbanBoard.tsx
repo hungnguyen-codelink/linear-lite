@@ -18,6 +18,7 @@ const COLUMNS = [
   { key: "in_progress", label: "In Progress" },
   { key: "in_review", label: "In Review" },
   { key: "done", label: "Done" },
+  { key: "blocked", label: "Blocked" },
 ];
 
 export function KanbanBoard({
@@ -47,9 +48,19 @@ export function KanbanBoard({
     const task = tasks.find((t) => t.id === taskId);
     if (!task || task.status === targetStatus) return;
 
+    let blockReason: string | undefined;
+    if (targetStatus === "blocked") {
+      const reason = prompt("Reason for blocking:");
+      if (!reason?.trim()) return;
+      blockReason = reason.trim();
+    }
+
     api(`/api/v1/projects/${projId}/tasks/${taskId}`, {
       method: "PATCH",
-      body: JSON.stringify({ status: targetStatus }),
+      body: JSON.stringify({
+        status: targetStatus,
+        ...(blockReason ? { blockReason } : {}),
+      }),
     }).then((res) => {
       if (res.error) {
         alert(res.error);
@@ -77,23 +88,31 @@ export function KanbanBoard({
         return (
           <div
             key={col.key}
-            className="flex w-72 shrink-0 flex-col rounded-lg bg-gray-100"
+            className={`flex w-72 shrink-0 flex-col rounded-lg ${
+              col.key === "blocked" ? "bg-red-50" : "bg-gray-100"
+            }`}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => handleDrop(e, col.key)}
           >
             <div className="flex items-center justify-between px-3 py-2">
-              <h3 className="text-sm font-semibold text-gray-600">
+              <h3
+                className={`text-sm font-semibold ${
+                  col.key === "blocked" ? "text-red-600" : "text-gray-600"
+                }`}
+              >
                 {col.label}
                 <span className="ml-2 text-xs text-gray-400">
                   {columnTasks.length}
                 </span>
               </h3>
-              <button
-                onClick={() => handleCreateTask(col.key)}
-                className="text-lg text-gray-400 hover:text-gray-600"
-              >
-                +
-              </button>
+              {col.key !== "blocked" && (
+                <button
+                  onClick={() => handleCreateTask(col.key)}
+                  className="text-lg text-gray-400 hover:text-gray-600"
+                >
+                  +
+                </button>
+              )}
             </div>
             <div className="flex flex-col gap-2 overflow-auto p-2">
               {columnTasks.map((task) => (
