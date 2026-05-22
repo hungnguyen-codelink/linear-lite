@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { hasRole, ROLE_HIERARCHY } from "@/lib/types";
+import { hasRole, ROLE_HIERARCHY, canBlockOrUnblock } from "@/lib/types";
 
 describe("Role hierarchy", () => {
   it("owner has highest privileges", () => {
@@ -45,5 +45,31 @@ describe("Role hierarchy", () => {
   it("unknown roles are treated as no access", () => {
     expect(hasRole("unknown", "viewer")).toBe(false);
     expect(hasRole("unknown", "member")).toBe(false);
+  });
+});
+
+describe("canBlockOrUnblock", () => {
+  it("allows the assignee regardless of role", () => {
+    expect(canBlockOrUnblock("user-1", "member", "user-1")).toBe(true);
+  });
+
+  it("allows admin even when not the assignee", () => {
+    expect(canBlockOrUnblock("admin-1", "admin", "other-user")).toBe(true);
+  });
+
+  it("allows owner even when not the assignee", () => {
+    expect(canBlockOrUnblock("owner-1", "owner", null)).toBe(true);
+  });
+
+  it("denies a member who is not the assignee", () => {
+    expect(canBlockOrUnblock("user-2", "member", "user-1")).toBe(false);
+  });
+
+  it("denies when task has no assignee and actor is a member", () => {
+    expect(canBlockOrUnblock("user-1", "member", null)).toBe(false);
+  });
+
+  it("denies when actor role is undefined", () => {
+    expect(canBlockOrUnblock("user-1", undefined, "other-user")).toBe(false);
   });
 });
